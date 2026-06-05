@@ -1,0 +1,4 @@
+# Local-backend configuration for `terraform init -backend-config=backend.hcl`.
+# Copy to `backend.hcl` (gitignored) before init.
+
+path = "../../../local-stage.tfstate"

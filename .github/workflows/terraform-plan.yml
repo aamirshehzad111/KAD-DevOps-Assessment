@@ -1,0 +1,111 @@
+name: Terraform Plan
+
+on:
+  pull_request:
+    paths:
+      - 'terraform/**'
+      - 'verify/policies/terraform/**'
+      - '.github/workflows/terraform-plan.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'terraform/**'
+      - 'verify/policies/terraform/**'
+      - '.github/workflows/terraform-plan.yml'
+
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: 1.9.5
+  TFLINT_VERSION: v0.51.1
+  CONFTEST_VERSION: 0.55.0
+
+jobs:
+  terraform-plan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform ${{ env.TF_VERSION }}
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: Setup tflint ${{ env.TFLINT_VERSION }}
+        uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+
+      - name: Install Conftest ${{ env.CONFTEST_VERSION }}
+        run: |
+          curl -fsSL -o /tmp/conftest.tgz \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          tar -xzf /tmp/conftest.tgz -C /tmp conftest
+          sudo install /tmp/conftest /usr/local/bin/
+          conftest --version
+
+      - name: Setup Python (for Checkov)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Checkov
+        run: |
+          pip install --quiet 'checkov>=3.0,<4.0'
+          checkov --version
+
+      - name: terraform fmt -check -recursive
+        run: terraform fmt -check -recursive terraform/
+
+      - name: terraform validate (envs/local + envs/local-stage)
+        run: |
+          set -euo pipefail
+          for env in local local-stage; do
+            echo "::group::validate envs/$env"
+            pushd "terraform/envs/$env" >/dev/null
+            cp backend.hcl.example backend.hcl
+            terraform init -backend-config=backend.hcl -input=false -no-color
+            terraform validate -no-color
+            popd >/dev/null
+            echo "::endgroup::"
+          done
+
+      - name: tflint (envs/local + envs/local-stage)
+        run: |
+          set -euo pipefail
+          for env in local local-stage; do
+            echo "::group::tflint envs/$env"
+            pushd "terraform/envs/$env" >/dev/null
+            tflint --init
+            tflint --no-color
+            popd >/dev/null
+            echo "::endgroup::"
+          done
+
+      - name: terraform plan envs/local
+        working-directory: terraform/envs/local
+        run: |
+          terraform plan -out=tfplan -input=false -no-color
+          terraform show -json tfplan > tfplan.json
+
+      - name: Conftest on plan JSON
+        run: conftest test --policy verify/policies/terraform/ terraform/envs/local/tfplan.json
+
+      - name: Checkov
+        run: |
+          checkov -d terraform/ \
+            --quiet --compact \
+            --soft-fail-on LOW,MEDIUM \
+            --skip-check CKV_TF_1,CKV_TF_2 \
+            --output cli
+
+      - name: Upload tfplan JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan-${{ github.run_id }}
+          path: terraform/envs/local/tfplan.json
+          retention-days: 7

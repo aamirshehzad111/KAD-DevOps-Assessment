@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: kyverno-policies
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Scoped project for cluster-wide Kyverno policy distribution
+  sourceRepos:
+    - https://github.com/aamirshehzad111/KAD-DevOps-Task
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: kyverno
+  clusterResourceWhitelist:
+    - group: kyverno.io
+      kind: ClusterPolicy
+    - group: kyverno.io
+      kind: Policy
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

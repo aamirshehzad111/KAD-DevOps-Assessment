@@ -1,0 +1,75 @@
+name: Policy Tests
+
+on:
+  pull_request:
+    paths:
+      - 'argocd/**'
+      - 'helm/**'
+      - 'verify/policies/argocd/**'
+      - 'verify/policies/helm/**'
+      - '.github/workflows/policy-test.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'argocd/**'
+      - 'helm/**'
+      - 'verify/policies/argocd/**'
+      - 'verify/policies/helm/**'
+      - '.github/workflows/policy-test.yml'
+
+permissions:
+  contents: read
+
+env:
+  HELM_VERSION: v3.13.2
+  CONFTEST_VERSION: 0.55.0
+
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Helm ${{ env.HELM_VERSION }}
+        uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Install Conftest ${{ env.CONFTEST_VERSION }}
+        run: |
+          curl -fsSL -o /tmp/conftest.tgz \
+            "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          tar -xzf /tmp/conftest.tgz -C /tmp conftest
+          sudo install /tmp/conftest /usr/local/bin/
+          conftest --version
+
+
+      - name: Conftest on argocd/apps/*.yaml
+        run: conftest test --policy verify/policies/argocd/ argocd/apps/*.yaml
+
+
+      - name: Helm lint + template + conftest per chart
+        run: |
+          set -euo pipefail
+          for chart in helm/charts/*/; do
+            chart_name=$(basename "$chart")
+            echo "::group::lint $chart_name"
+            helm lint "$chart"
+            echo "::endgroup::"
+
+            if [[ "$chart_name" == "sample-app" ]]; then
+              for values in values.local.yaml values.local-stage.yaml; do
+                echo "::group::template $chart_name with $values"
+                helm template "${chart_name}" "$chart" \
+                  --values "$chart/$values" | \
+                  conftest test --policy verify/policies/helm/ -
+                echo "::endgroup::"
+              done
+            else
+              echo "::group::template $chart_name (chart defaults)"
+              helm template "${chart_name}" "$chart" | \
+                conftest test --policy verify/policies/helm/ -
+              echo "::endgroup::"
+            fi
+          done

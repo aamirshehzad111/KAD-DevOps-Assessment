@@ -1,0 +1,5 @@
+cluster_name = "devops-local"
+node_count   = 1
+
+repo_url        = "https://github.com/aamirshehzad111/KAD-DevOps-Assessment.git"
+target_revision = "HEAD"

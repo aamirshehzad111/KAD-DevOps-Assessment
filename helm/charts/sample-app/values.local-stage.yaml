@@ -1,0 +1,7 @@
+replicaCount: 2
+
+envFromSecret: sample-app-credentials
+
+labels:
+  env: stage
+  app.kubernetes.io/part-of: devops-exercise

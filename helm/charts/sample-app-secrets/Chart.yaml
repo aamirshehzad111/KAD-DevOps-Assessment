@@ -1,0 +1,12 @@
+apiVersion: v2
+name: sample-app-secrets
+description: ExternalSecret wrapper around the ClusterSecretStore that the platform's ESO install provides. Produces a Kubernetes Secret (sample-app-credentials by default) the sample-app deployment mounts as env vars.
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - external-secrets
+  - eso
+  - secrets
+maintainers:
+  - name: DevOps Exercise

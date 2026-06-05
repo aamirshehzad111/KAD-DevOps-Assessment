@@ -1,0 +1,12 @@
+apiVersion: v2
+name: kyverno-policies
+description: Cluster-wide Kyverno admission policies for the DevOps exercise platform — require-resource-limits and disallow-latest-tag. Deployed via ArgoCD (GitOps applies to policy too, spec §6.2).
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - kyverno
+  - policy
+  - admission-control
+maintainers:
+  - name: DevOps Exercise

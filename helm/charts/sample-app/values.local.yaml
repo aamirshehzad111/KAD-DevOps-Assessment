@@ -1,0 +1,6 @@
+envFromSecret: sample-app-credentials
+
+labels:
+  env: local
+  app.kubernetes.io/part-of: devops-exercise
+

@@ -1,0 +1,6 @@
+failureAction: Enforce
+
+excludedNamespaces:
+  - kube-system
+  - kyverno
+  - cert-manager

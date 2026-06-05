@@ -1,0 +1,5 @@
+# Local-backend configuration for `terraform init -backend-config=backend.hcl`.
+# Copy to `backend.hcl` (gitignored) before init. `make setup` does this
+# automatically if backend.hcl is missing.
+
+path = "../../../local.tfstate"

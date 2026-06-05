@@ -1,0 +1,26 @@
+
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: sample-app
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Scoped project for the sample-app workload and its ExternalSecret
+  sourceRepos:
+    - https://github.com/aamirshehzad111/KAD-DevOps-Task
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: sample-app
+    - server: https://kubernetes.default.svc
+      namespace: sample-app-stage
+  # CreateNamespace=true (sample-app Application syncOptions) creates a
+  # cluster-scoped Namespace — must be whitelisted or sync fails with
+  # "resource :Namespace is not permitted in project sample-app".
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

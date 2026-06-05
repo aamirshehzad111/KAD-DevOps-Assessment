@@ -1,0 +1,6 @@
+externalSecret:
+  name: sample-app-credentials
+  targetSecretName: sample-app-credentials
+  clusterSecretStoreName: local-kubernetes-store
+  remoteSecretKey: demo-credentials
+  refreshInterval: 30s
