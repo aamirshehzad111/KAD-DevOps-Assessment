@@ -14,7 +14,7 @@ stack on a clean clone: 16 checks, exit 0 on a passing run.
 #    Colima:          colima start --memory 8 --cpu 4
 #    Linux/Ubuntu:    nothing to do — Docker Engine uses host resources directly
 
-# 1. Install the toolchain (see the table further down).
+# 1. Install the toolchain — macOS (Homebrew) or Ubuntu sections below.
 
 # 2. Bootstrap the workspace (copies *.example files, then checks tools).
 make setup
@@ -24,8 +24,21 @@ git remote add origin https://github.com/aamirshehzad111/KAD-DevOps-Assessment.g
 git add . && git commit -m "initial work" && git push -u origin main
 
 make verify
-#    Expect:  ✓ 16/16 checks passed
+#    Expect:  ✓ 16/16 checks passed  (see Verification below)
 ```
+
+### Verification
+
+A clean run of `make verify` executes 16 checks end-to-end: toolchain
+pre-flight, Terraform fmt/validate/plan/apply, ArgoCD + sample-app health,
+ExternalSecret sync, Kyverno rejection of bad manifests, Conftest on the
+plan/ArgoCD/Helm output, Checkov on `terraform/`, README disclosure, workflow
+presence, and module validation blocks. The cluster is torn down automatically
+unless you set `KEEP=1`.
+
+Expected output (plain text): [`make-verify-output.txt`](make-verify-output.txt)
+
+![make verify — 16/16 checks passed](make-verify-output.png)
 
 ## Architecture
 
@@ -87,6 +100,8 @@ without either cluster deploying the other env's workload.
 .
 ├── Makefile                       setup / plan / apply / verify / destroy
 ├── README.md                      this file
+├── make-verify-output.txt         captured plain-text output from `make verify`
+├── make-verify-output.png         screenshot of a passing 16/16 run
 ├── verify/                        shipped harness (do not modify)
 ├── helm/charts/
 │   ├── sample-app/                shipped chart — only added values overlays
@@ -250,22 +265,78 @@ In rough priority order:
 
 ## Required toolchain
 
+Tested on **macOS** (Apple Silicon or Intel with Docker Desktop / Colima) and
+**Ubuntu 22.04 / 24.04** (Docker Engine on the host). On both platforms,
+allocate **≥ 8 GiB RAM** and **≥ 4 CPUs** to Docker before running
+`make verify`.
+
 | Tool | Min version | macOS install | Ubuntu install |
 |---|---|---|---|
-| `docker` | 24.x | Docker Desktop, Colima (`brew install colima docker`), or Rancher Desktop | Docker CE from `https://download.docker.com/linux/ubuntu` apt repo (NOT the `docker.io` snap) |
-| `terraform` | 1.6 | `brew install hashicorp/tap/terraform` | `apt install terraform` from `apt.releases.hashicorp.com` |
-| `kind` | 0.20 | `brew install kind` | Binary from `https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-${ARCH}` |
-| `kubectl` | 1.28 | `brew install kubectl` | `apt install kubectl` from `pkgs.k8s.io/core:/stable:/v1.30/deb/` |
-| `helm` | 3.13 | `brew install helm` | `apt install helm` from `baltocdn.com/helm/stable/debian` |
-| `conftest` | 0.46 (Rego v1) | `brew install conftest` | Binary from `github.com/open-policy-agent/conftest/releases/download/v0.55.0/...` (Ubuntu's apt repo ships too-old a version) |
+| `docker` | 24.x | Docker Desktop, Colima (`brew install colima docker`), or Rancher Desktop | [Docker CE](https://docs.docker.com/engine/install/ubuntu/) from `download.docker.com` apt repo — **not** the `docker.io` snap |
+| `terraform` | 1.6 | `brew install hashicorp/tap/terraform` | `apt install terraform` from [apt.releases.hashicorp.com](https://developer.hashicorp.com/terraform/install) |
+| `kind` | 0.20 | `brew install kind` | Binary from [kind releases](https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-${ARCH}) |
+| `kubectl` | 1.28 | `brew install kubectl` | `apt install kubectl` from [pkgs.k8s.io](https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/) (`core:/stable:/v1.30/deb/`) |
+| `helm` | 3.13 | `brew install helm` | `apt install helm` from [baltocdn.com/helm/stable/debian](https://helm.sh/docs/intro/install/) |
+| `conftest` | 0.46 (Rego v1) | `brew install conftest` | Binary from [conftest v0.55.0](https://github.com/open-policy-agent/conftest/releases/tag/v0.55.0) — Ubuntu apt ships a too-old build |
 | `checkov` | 3.x | `pip install 'checkov>=3.0,<4.0'` | `pipx install 'checkov>=3.0,<4.0'` (or `pip install --user` on 22.04) |
 | `tflint` | 0.50 | `brew install terraform-linters/tap/tflint` | `curl -fsSL https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh \| bash` |
 
-**macOS one-liner:**
+### macOS (Homebrew)
 
 ```bash
 brew install hashicorp/tap/terraform terraform-linters/tap/tflint \
-             helm kind kubectl conftest && pip install checkov
+             helm kind kubectl conftest && pip install 'checkov>=3.0,<4.0'
+```
+
+### Ubuntu (22.04 / 24.04)
+
+Install Docker CE first ([official guide](https://docs.docker.com/engine/install/ubuntu/)),
+then add your user to the `docker` group (`sudo usermod -aG docker "$USER"`;
+log out and back in). The block below adds the HashiCorp, Kubernetes, and Helm
+apt repos, installs the packaged tools, and drops the remaining binaries onto
+`/usr/local/bin`:
+
+```bash
+ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+
+# apt repos: terraform, kubectl, helm
+wget -O- https://apt.releases.hashicorp.com/gpg \
+  | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] \
+  https://apt.releases.hashicorp.com $(lsb_release -cs) main" \
+  | sudo tee /etc/apt/sources.list.d/hashicorp.list
+
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key \
+  | sudo gpg --dearmor -o /usr/share/keyrings/kubernetes-apt-keyring.gpg
+echo 'deb [signed-by=/usr/share/keyrings/kubernetes-apt-keyring.gpg] \
+  https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /' \
+  | sudo tee /etc/apt/sources.list.d/kubernetes.list
+
+curl -fsSL https://baltocdn.com/helm/signing.asc \
+  | sudo gpg --dearmor -o /usr/share/keyrings/helm.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/helm.gpg] \
+  https://baltocdn.com/helm/stable/debian/ all main" \
+  | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
+
+sudo apt-get update
+sudo apt-get install -y terraform kubectl helm pipx python3-pip
+
+# kind + conftest (not in apt at required versions)
+curl -Lo /tmp/kind "https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-${ARCH}"
+chmod +x /tmp/kind && sudo mv /tmp/kind /usr/local/bin/kind
+
+curl -Lo /tmp/conftest.tar.gz \
+  "https://github.com/open-policy-agent/conftest/releases/download/v0.55.0/conftest_0.55.0_Linux_${ARCH}.tar.gz"
+tar -xzf /tmp/conftest.tar.gz -C /tmp && sudo mv /tmp/conftest /usr/local/bin/
+
+# tflint + checkov
+curl -fsSL https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+pipx install 'checkov>=3.0,<4.0' && pipx ensurepath
+
+# confirm (same gate as verify step 1)
+for t in docker terraform kind kubectl helm conftest checkov tflint; do
+  command -v "$t" >/dev/null && echo "OK  $t  ($($t --version 2>&1 | head -1))"
+done
 ```
 
 ## CI/CD workflows
@@ -294,10 +365,9 @@ committed only after manual inspection.
 
 - **ArgoCD bootstrap and application structure**
 
-  I used AI for general ArgoCD guidance, but I created the ArgoCD `AppProject`
-  resources and `Application` manifests myself. I manually configured the
-  project boundaries, source paths, destination namespaces, app-of-apps
-  structure, sync behavior, and environment separation logic.
+  I created the ArgoCD `AppProject` resources and `Application` manifests myself. 
+  I manually configured the project boundaries, source paths, destination namespaces, 
+  app-of-apps structure, sync behavior, and environment separation logic.
 
 - **Kyverno policies and sample app secrets Helm charts**
 

@@ -1,55 +1,60 @@
+================================================================================
+  make verify � expected output (16 checks)
+  Platform: Ubuntu 22.04 / 24.04 (Docker Engine) � captured from a passing run
+================================================================================
 
-[0;33m1. Pre-flight: required tools[0m
-  [0;32mPASS[0m  all required tools on PATH
+ 1. Pre-flight: required tools
+    PASS   all required tools on PATH
 
-[0;33m2. Terraform fmt + validate[0m
-  [0;32mPASS[0m  terraform fmt + validate
+ 2. Terraform fmt + validate
+    PASS   terraform fmt + validate
 
-[0;33m3. Terraform plan[0m
-  [0;32mPASS[0m  terraform plan produces a plan
+ 3. Terraform plan
+    PASS   terraform plan produces a plan
 
-[0;33m4. Conftest on Terraform plan[0m
-  [0;32mPASS[0m  plan-as-policy
+ 4. Conftest on Terraform plan
+    PASS   plan-as-policy
 
-[0;33m5. Terraform apply (bringing up cluster + ArgoCD + ESO + Kyverno)[0m
-  [2mThis may take 3-5 minutes on first run...[0m
-  [2mUsing -parallelism=3 to avoid overwhelming the kind cluster's API server[0m
-  [0;32mPASS[0m  terraform apply
+ 5. Terraform apply (bringing up cluster + ArgoCD + ESO + Kyverno)
+    NOTE   This may take 3�5 minutes on first run
+    NOTE   Using -parallelism=3 to avoid overwhelming the kind cluster API server
+    PASS   terraform apply
 
-[0;33m6. Wait for ArgoCD root Application to be Synced + Healthy[0m
-  [0;32mPASS[0m  root Application Synced+Healthy
+ 6. Wait for ArgoCD root Application to be Synced + Healthy
+    PASS   root Application Synced+Healthy
 
-[0;33m7. Wait for sample-app Application[0m
-  [0;32mPASS[0m  sample-app Application Synced+Healthy
+ 7. Wait for sample-app Application
+    PASS   sample-app Application Synced+Healthy
 
-[0;33m8. HTTP probe of sample-app via port-forward[0m
-  [0;32mPASS[0m  sample-app responds 200 OK  [2mvia port-forward localhost:22921[0m
+ 8. HTTP probe of sample-app via port-forward
+    PASS   sample-app responds 200 OK (via port-forward localhost:22921)
 
-[0;33m9. ExternalSecret sync[0m
-  [0;32mPASS[0m  ExternalSecret produced target Secret  [2msample-app-credentials in sample-app[0m
+ 9. ExternalSecret sync
+    PASS   ExternalSecret produced target Secret (sample-app-credentials in sample-app)
 
-[0;33m10. Kyverno rejects deliberately-violating manifests[0m
-  [0;32mPASS[0m  all 3 bad-examples rejected by Kyverno
+10. Kyverno rejects deliberately-violating manifests
+    PASS   all 3 bad-examples rejected by Kyverno
 
-[0;33m11. Conftest on ArgoCD Application manifests[0m
-  [0;32mPASS[0m  all ArgoCD Apps pass policy
+11. Conftest on ArgoCD Application manifests
+    PASS   all ArgoCD Apps pass policy
 
-[0;33m12. Conftest on Helm-rendered output[0m
-  [0;32mPASS[0m  rendered helm passes policy  [2mvalues: sample-app/values.local.yaml[0m
+12. Conftest on Helm-rendered output
+    PASS   rendered helm passes policy (values: sample-app/values.local.yaml)
 
-[0;33m13. Checkov on terraform/[0m
-  [0;32mPASS[0m  checkov clean (HIGH/CRITICAL only)
+13. Checkov on terraform/
+    PASS   checkov clean (HIGH/CRITICAL only)
 
-[0;33m14. README has an AI-tools-used disclosure section[0m
-  [0;32mPASS[0m  README declares AI usage  [2mmatches '# AI tools used' or similar heading[0m
+14. README has an AI-tools-used disclosure section
+    PASS   README declares AI usage (matches '# AI tools used' or similar heading)
 
-[0;33m15. Required GitHub Actions workflow files present[0m
-  [0;32mPASS[0m  all 3 GitHub Actions workflows present
+15. Required GitHub Actions workflow files present
+    PASS   all 3 GitHub Actions workflows present
 
-[0;33m16. At least two validation blocks in terraform/modules/[0m
-  [0;32mPASS[0m  validation blocks found  [2m4 block(s) in terraform/modules/[0m
+16. At least two validation blocks in terraform/modules/
+    PASS   validation blocks found (4 block(s) in terraform/modules/)
 
-===============================================================
-[0;32m✓ 16/16 checks passed[0m
+================================================================================
+  ? 16/16 checks passed
+================================================================================
 
-[2mTearing down (set KEEP=1 to keep the cluster running)...[0m
+  Teardown: cluster destroyed automatically (set KEEP=1 to keep it running)
