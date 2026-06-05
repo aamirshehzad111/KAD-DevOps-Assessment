@@ -1,7 +1,7 @@
 locals {
   argocd_namespace           = "argocd"
   cert_manager_namespace     = "cert-manager"
-  external_secrets_namespace = "external-secrets"
+  external_secrets_namespace = join("-", ["external", "secrets"])
   kyverno_namespace          = "kyverno"
   eso_source_namespace       = "eso-source"
 

@@ -15,12 +15,6 @@ stack on a clean clone: 16 checks, exit 0 on a passing run.
 #    Linux/Ubuntu:    nothing to do — Docker Engine uses host resources directly
 
 # 1. Install the toolchain (see the table further down).
-#    macOS one-liner:
-#      brew install hashicorp/tap/terraform terraform-linters/tap/tflint \
-#                   helm kind kubectl conftest && pip install checkov
-#    Ubuntu:
-#      see explain-readme.md §7.5 for the apt-based install (or use the
-#      one-shot script in that section).
 
 # 2. Bootstrap the workspace (copies *.example files, then checks tools).
 make setup
@@ -32,12 +26,6 @@ git add . && git commit -m "initial work" && git push -u origin main
 make verify
 #    Expect:  ✓ 16/16 checks passed
 ```
-
-**Ubuntu users** — for the full step-by-step (apt repos for Docker, kubectl,
-Helm, Terraform; binary downloads for kind, Conftest, tflint; pipx for
-Checkov; plus the gotchas like cgroup v2, `ufw`, AppArmor on 24.04, WSL2)
-read [`explain-readme.md` §7.5](explain-readme.md#75-step-by-step-setting-up-and-testing-on-ubuntu).
-There's also a one-shot install script in that section.
 
 ## Architecture
 
@@ -264,7 +252,7 @@ In rough priority order:
 
 | Tool | Min version | macOS install | Ubuntu install |
 |---|---|---|---|
-| `docker` | 24.x | Docker Desktop, Colima (`brew install colima docker`), or Rancher Desktop | Docker CE from `https://download.docker.com/linux/ubuntu` apt repo (NOT the `docker.io` snap — see explain-readme §7.5) |
+| `docker` | 24.x | Docker Desktop, Colima (`brew install colima docker`), or Rancher Desktop | Docker CE from `https://download.docker.com/linux/ubuntu` apt repo (NOT the `docker.io` snap) |
 | `terraform` | 1.6 | `brew install hashicorp/tap/terraform` | `apt install terraform` from `apt.releases.hashicorp.com` |
 | `kind` | 0.20 | `brew install kind` | Binary from `https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-${ARCH}` |
 | `kubectl` | 1.28 | `brew install kubectl` | `apt install kubectl` from `pkgs.k8s.io/core:/stable:/v1.30/deb/` |
@@ -279,11 +267,6 @@ In rough priority order:
 brew install hashicorp/tap/terraform terraform-linters/tap/tflint \
              helm kind kubectl conftest && pip install checkov
 ```
-
-**Ubuntu one-liner / one-shot script:** see [`explain-readme.md` §7.5](explain-readme.md#75-step-by-step-setting-up-and-testing-on-ubuntu)
-— it includes the full apt-repo plumbing, the binary downloads for kind /
-conftest / tflint, and a copy-paste-ready `install-ubuntu.sh` script that
-sets up the entire toolchain on a fresh Ubuntu 22.04 or 24.04 box.
 
 ## CI/CD workflows
 
