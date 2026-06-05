@@ -33,7 +33,7 @@ jobs:
 
       - name: Print Trivy summary (informational)
         if: always()
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: ${{ env.SAMPLE_IMAGE }}
           severity: HIGH,CRITICAL
